@@ -56,4 +56,6 @@ Checked by `scripts/check-slas.sh` on the dashboard statistics of each run.
 | Log in, 95th percentile        | < 500 ms | smoke, load, soak |
 | Get user info, 95th percentile | < 200 ms | smoke, load, soak |
 | Error rate                     | < 1%     | smoke, load, soak |
-| Logins per second              | ≥ 50     | load              |
+| Logins per second              | ≥ 7      | load              |
+
+The throughput goal follows from the design of the load profile: 50 users each repeat a journey of about 5 requests with 1 s of think time before each one, so a journey takes about 6 s and the profile can produce about 8 logins per second at most. The goal checks that the server keeps up with that pace. The stress and spike profiles are the ones that look for the maximum throughput.

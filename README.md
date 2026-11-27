@@ -67,12 +67,12 @@ Keycloak runs in **Docker** with its own database, started by the CI pipeline. L
 
 ### Performance goals (SLAs)
 
-| Metric                                    | Goal                                                         |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| Login response time, 95th percentile      | under 500 ms at the load profile                             |
-| `userinfo` response time, 95th percentile | under 200 ms                                                 |
-| Error rate                                | under 1% (the expected 401s of wrong passwords do not count) |
-| Throughput                                | at least 50 logins per second at the load profile            |
+| Metric                                    | Goal                                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Login response time, 95th percentile      | under 500 ms at the load profile                                                                                |
+| `userinfo` response time, 95th percentile | under 200 ms                                                                                                    |
+| Error rate                                | under 1% (the expected 401s of wrong passwords do not count)                                                    |
+| Throughput                                | at least 7 logins per second at the load profile (50 users with think time; the most it can produce is about 8) |
 
 The goals apply to the CI machine (a standard GitHub runner), so they compare runs with each other, not with a production cluster.
 
