@@ -21,11 +21,15 @@ fi
 login_p95_ms="${SLA_LOGIN_P95_MS:-500}"
 userinfo_p95_ms="${SLA_USERINFO_P95_MS:-200}"
 max_error_pct="${SLA_ERROR_PCT:-1}"
-# 50 users repeat a journey of about 5 steps with 1 s of think time each (~6 s per journey),
-# so the load profile can produce about 8 logins per second at most.
+# 50 users repeat a journey of about 4 steps with 1 s of think time each (~4 s per journey),
+# so the load profile can produce about 12 logins per second at most.
 min_login_throughput="${SLA_LOGIN_THROUGHPUT:-7}"
 
-value() { jq -r --arg label "$1" --arg field "$2" '.[$label][$field] // "n/a"' "$stats"; }
+# Numbers are rounded to one decimal so the summary table stays readable
+value() {
+  jq -r --arg label "$1" --arg field "$2" \
+    '.[$label][$field] | if type == "number" then (. * 10 | round / 10 | tostring) else "n/a" end' "$stats"
+}
 less_than() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 < b + 0) }'; }
 at_least() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 >= b + 0) }'; }
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Identity Performance Testing Framework
+# 🔐 Identity Performance Testing Framework
 
 **Performance testing of a single sign-on (SSO) server, with Apache JMeter, Keycloak and Docker**
 
@@ -11,10 +11,25 @@
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
+[![Performance tests](https://github.com/naksu707/identity-performance-testing-framework/actions/workflows/performance-tests.yml/badge.svg)](https://github.com/naksu707/identity-performance-testing-framework/actions/workflows/performance-tests.yml)
+
+**[📊 Latest HTML dashboard](https://naksu707.github.io/identity-performance-testing-framework/)** · **[📄 Results and findings](docs/results.md)**
+
 </div>
 
-> [!NOTE]
-> **Status: in progress 🚧** · Phase 1 is done: Keycloak and PostgreSQL in Docker, the test plan with every user journey, the five load profiles, the SLA check, and CI with the dashboard on GitHub Pages. The results of the load, stress, spike and soak runs come next.
+---
+
+## 📈 In numbers
+
+| Profile    | Users         | Login p95 | Errors | Result                                         |
+| ---------- | ------------- | --------- | ------ | ---------------------------------------------- |
+| **Load**   | 50            | 99 ms     | 0%     | ✅ Every goal met, 11.5 logins per second      |
+| **Stress** | 25 → 300      | 806 ms    | 0%     | ⚠️ Breaking point at about 220 users           |
+| **Spike**  | 10 → 200 → 10 | 183 ms    | 0%     | ✅ Absorbed the rush, back to normal in 1 min  |
+
+- **139 078 requests in the stress run, 0 errors:** past its limit, Keycloak makes users wait instead of rejecting them.
+- **The bottleneck is password checking:** only login slows down; token requests (`userinfo`, refresh, validation, logout) stay under 40 ms at the 95th percentile.
+- The full analysis, minute by minute, is in [`docs/results.md`](docs/results.md). The soak run (1 hour) is still pending.
 
 ---
 
@@ -72,11 +87,11 @@ Keycloak runs in **Docker** with its own database, started by the CI pipeline. L
 | Login response time, 95th percentile      | under 500 ms at the load profile                                                                                |
 | `userinfo` response time, 95th percentile | under 200 ms                                                                                                    |
 | Error rate                                | under 1% (the expected 401s of wrong passwords do not count)                                                    |
-| Throughput                                | at least 7 logins per second at the load profile (50 users with think time; the most it can produce is about 8) |
+| Throughput                                | at least 7 logins per second at the load profile (50 users with think time; the most it can produce is about 12) |
 
 The goals apply to the CI machine (a standard GitHub runner), so they compare runs with each other, not with a production cluster.
 
-Detailed scenarios, checks and goals are in [`docs/test-cases.md`](docs/test-cases.md); the approach is in [`docs/test-strategy.md`](docs/test-strategy.md) and the runs in [`docs/test-plan.md`](docs/test-plan.md). Results and findings will be documented in `docs/results.md`.
+Detailed scenarios, checks and goals are in [`docs/test-cases.md`](docs/test-cases.md); the approach is in [`docs/test-strategy.md`](docs/test-strategy.md) the runs in [`docs/test-plan.md`](docs/test-plan.md), and the results and findings in [`docs/results.md`](docs/results.md).
 
 ---
 
@@ -197,7 +212,7 @@ GitHub Actions:
 
 - **On every push and pull request:** starts Keycloak and PostgreSQL in Docker, waits until the realm answers, and runs the **smoke** profile, so a broken plan is caught right away.
 - **On demand (Run workflow):** runs any profile, chosen from a list.
-- **After every run:** checks the performance goals (shown in the run summary), publishes the HTML dashboard on GitHub Pages, and keeps the raw results as an artifact.
+- **After every run:** checks the performance goals (shown in the run summary), publishes the HTML dashboard on GitHub Pages, and keeps the raw results as an artifact. The published dashboard always shows the latest run.
 
 ---
 
@@ -208,7 +223,8 @@ GitHub Actions:
 - [x] Load profiles: smoke, load, stress, spike and soak
 - [x] SLA check and HTML dashboard
 - [x] CI with GitHub Actions and the dashboard published on GitHub Pages
-- [ ] Results and findings: breaking point, behavior under a spike, stability over time
+- [x] Results and findings: load, breaking point and behavior under a spike
+- [ ] Soak run: stability over one hour
 - [x] Test cases
 - [x] Test strategy and test plan
 
@@ -219,12 +235,6 @@ GitHub Actions:
 - Results depend on the machine that runs them. A GitHub runner has 2 to 4 CPUs, so the numbers compare runs with each other and show trends, not the capacity of a production cluster.
 - JMeter and Keycloak run on the same machine in CI, so they share CPU and memory. Local runs on a separate machine give cleaner numbers.
 - Load is only ever generated against the private Docker environment. Never point these tests at a server you do not own.
-
----
-
-> [!NOTE]
-> **Project status: Completed ✅**
-> This repository is finished and is no longer being updated. All projects were last verified to work correctly as of **November 27, 2026**. Later changes to browsers, libraries or dependencies may affect how some projects run.
 
 ---
 

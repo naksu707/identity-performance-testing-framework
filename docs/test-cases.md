@@ -58,4 +58,4 @@ Checked by `scripts/check-slas.sh` on the dashboard statistics of each run.
 | Error rate                     | < 1%     | smoke, load, soak |
 | Logins per second              | ≥ 7      | load              |
 
-The throughput goal follows from the design of the load profile: 50 users each repeat a journey of about 5 requests with 1 s of think time before each one, so a journey takes about 6 s and the profile can produce about 8 logins per second at most. The goal checks that the server keeps up with that pace. The stress and spike profiles are the ones that look for the maximum throughput.
+The throughput goal follows from the design of the load profile: 50 users each repeat a journey of about 4 requests with 1 s of think time before each one, so a journey takes about 4 s and the profile can produce about 12 logins per second at most (the load run produced 11.5). The goal checks that the server keeps up with that pace. The stress and spike profiles are the ones that look for the maximum throughput.
