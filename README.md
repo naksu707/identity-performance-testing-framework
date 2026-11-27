@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔐 Identity Performance Testing Framework
+# Identity Performance Testing Framework
 
 **Performance testing of a single sign-on (SSO) server, with Apache JMeter, Keycloak and Docker**
 
@@ -76,7 +76,7 @@ Keycloak runs in **Docker** with its own database, started by the CI pipeline. L
 
 The goals apply to the CI machine (a standard GitHub runner), so they compare runs with each other, not with a production cluster.
 
-Detailed scenarios, checks and goals are in [`docs/test-cases.md`](docs/test-cases.md). Results and findings will be documented in `docs/results.md`.
+Detailed scenarios, checks and goals are in [`docs/test-cases.md`](docs/test-cases.md); the approach is in [`docs/test-strategy.md`](docs/test-strategy.md) and the runs in [`docs/test-plan.md`](docs/test-plan.md). Results and findings will be documented in `docs/results.md`.
 
 ---
 
@@ -210,7 +210,7 @@ GitHub Actions:
 - [x] CI with GitHub Actions and the dashboard published on GitHub Pages
 - [ ] Results and findings: breaking point, behavior under a spike, stability over time
 - [x] Test cases
-- [ ] Test strategy and test plan
+- [x] Test strategy and test plan
 
 ---
 
@@ -219,6 +219,12 @@ GitHub Actions:
 - Results depend on the machine that runs them. A GitHub runner has 2 to 4 CPUs, so the numbers compare runs with each other and show trends, not the capacity of a production cluster.
 - JMeter and Keycloak run on the same machine in CI, so they share CPU and memory. Local runs on a separate machine give cleaner numbers.
 - Load is only ever generated against the private Docker environment. Never point these tests at a server you do not own.
+
+---
+
+> [!NOTE]
+> **Project status: Completed ✅**
+> This repository is finished and is no longer being updated. All projects were last verified to work correctly as of **November 27, 2026**. Later changes to browsers, libraries or dependencies may affect how some projects run.
 
 ---
 
