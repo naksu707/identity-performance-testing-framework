@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance dashboard · Identity Performance Testing Framework</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #7c3aed; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 760px; margin: 0 auto; padding: 48px 24px; line-height: 1.6; }
+    h1 { margin-bottom: 4px; }
+    .subtitle { opacity: .75; margin-top: 0; }
+    a.card { display: block; padding: 20px; margin: 32px 0; border: 1px solid #8884; border-radius: 12px; text-decoration: none; color: inherit; }
+    a.card:hover { border-color: var(--accent); }
+    a.card strong { display: block; font-size: 1.1rem; margin-bottom: 4px; color: var(--accent); }
+    .numbers { font-variant-numeric: tabular-nums; }
+    footer { margin-top: 48px; opacity: .8; font-size: .9rem; text-align: center; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>🔐 Identity Performance Testing Framework</h1>
+  <p class="subtitle">Latest Apache JMeter run against Keycloak (OAuth 2.0 / OpenID Connect) in Docker, published by GitHub Actions.</p>
+  <p class="subtitle">Run: <code>RUN_INFO</code></p>
+
+  <a class="card" href="dashboard/index.html">
+    <strong>JMeter dashboard · PROFILE profile</strong>
+    <span class="numbers">SUMMARY</span>
+  </a>
+
+  <p>Source code, load profiles and performance goals: <a href="https://github.com/naksu707/identity-performance-testing-framework">github.com/naksu707/identity-performance-testing-framework</a></p>
+
+  <footer>Made by 💜 <a href="https://github.com/naksu707">Maria Jose Ospina</a> 💜</footer>
+</body>
+</html>

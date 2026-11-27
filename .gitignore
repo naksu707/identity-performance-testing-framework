@@ -1,0 +1,6 @@
+results/
+*.jtl
+jmeter.log
+.idea/
+.vscode/
+.DS_Store

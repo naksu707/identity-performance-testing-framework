@@ -2,36 +2,43 @@
 
 # 🔐 Identity Performance Testing Framework
 
-**Performance testing for a single sign-on (SSO) platform, with Apache JMeter, Keycloak and Docker**
+**Performance testing of a single sign-on (SSO) server, with Apache JMeter, Keycloak and Docker**
 
-![JMeter](https://img.shields.io/badge/JMeter-D22128?style=flat-square&logo=apachejmeter&logoColor=white)
+![Apache JMeter](https://img.shields.io/badge/Apache_JMeter-D22128?style=flat-square&logo=apachejmeter&logoColor=white)
 ![Keycloak](https://img.shields.io/badge/Keycloak-4D4D4D?style=flat-square&logo=keycloak&logoColor=white)
-![OAuth 2.0](https://img.shields.io/badge/OAuth_2.0-OpenID_Connect-F78C40?style=flat-square&logo=openid&logoColor=white)
+![OpenID Connect](https://img.shields.io/badge/OpenID_Connect-F78C40?style=flat-square&logo=openid&logoColor=white)
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 
 </div>
 
 > [!NOTE]
-> **Status: in progress 🚧** · The scope, workload model and architecture are defined. Implementation starts with the environment in Docker and the smoke and load tests.
+> **Status: in progress 🚧** · Phase 1 is done: Keycloak and PostgreSQL in Docker, the test plan with every user journey, the five load profiles, the SLA check, and CI with the dashboard on GitHub Pages. The results of the load, stress, spike and soak runs come next.
 
 ---
 
 ## 💡 About
 
-Every employee of a company starts the day by logging in. If the **single sign-on (SSO)** platform is slow, every application behind it is slow too, and on Monday at 8:00 a.m. everyone logs in at the same time.
+A performance testing framework for **[Keycloak](https://www.keycloak.org/)**, the open-source identity server that many companies use for single sign-on: every time a user logs in to an app, the app asks Keycloak for a token through **OAuth 2.0 and OpenID Connect**.
 
-This project tests the performance of **[Keycloak](https://www.keycloak.org/)**, the open-source identity and access management platform, under that kind of traffic. It measures how fast users log in, how many logins per second the platform handles, where it starts to fail, and how it recovers.
+Login is the front door of every product. If it gets slow at 9 a.m. on a Monday, nobody can work. This project answers the questions a team asks before a launch:
 
-Keycloak runs in **Docker**, locally and inside the CI pipeline, so the load always goes to an environment the project owns. **No public website is load tested.**
+- How many logins per second can the server handle while staying fast?
+- How does response time change as users grow, and where does it break?
+- Does it recover after a sudden spike?
+- Does it stay stable over a long period, without getting slower or leaking memory?
 
-| What is measured                           | Why it matters                                                |
-| ------------------------------------------ | ------------------------------------------------------------- |
-| **Response time** (average, p90, p95, p99) | How long a user waits to log in                               |
-| **Throughput** (requests per second)       | How many logins the platform handles at once                  |
-| **Error rate**                             | How many users cannot log in under load                       |
-| **Breaking point**                         | The load where response times or errors stop being acceptable |
-| **Recovery**                               | Whether the platform returns to normal after a sudden peak    |
+Keycloak runs in **Docker** with its own database, started by the CI pipeline. Load tests are only ever run against this private environment, **never against a public or shared server**.
+
+| Technique                           | What it is used for                                                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Thread groups and load profiles** | Smoke, load, stress, spike and soak tests from one test plan, chosen with properties                                   |
+| **Realistic user journeys**         | Log in, call a protected endpoint, refresh the token, log out, with think time between steps                           |
+| **Correlation**                     | Access and refresh tokens extracted from each response (JSON Extractor) and reused in the next requests                |
+| **Data-driven users**               | Hundreds of test users created before the test from a CSV file, so each thread logs in as a different person           |
+| **Assertions and SLAs**             | Status codes and response content checked on every request; response time and error rate goals checked after every run |
+| **HTML dashboard**                  | JMeter's report with percentiles, throughput and errors over time, published on GitHub Pages                           |
 
 ---
 
@@ -39,49 +46,52 @@ Keycloak runs in **Docker**, locally and inside the CI pipeline, so the load alw
 
 ### User journeys
 
-| Journey                      | What the virtual user does                                                                                                                            | Status  |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **Browser login**            | Opens the login page, submits the form, follows the redirect and exchanges the authorization code for tokens (OpenID Connect authorization code flow) | Planned |
-| **Service-to-service token** | An application gets a token with its own credentials (client credentials grant)                                                                       | Planned |
-| **Session use**              | Reads the user's profile (`userinfo`), refreshes the token, and logs out                                                                              | Planned |
-| **Token validation**         | An API checks whether a token is still valid (introspection)                                                                                          | Planned |
+| Journey                                 | Requests                                              | Weight        |
+| --------------------------------------- | ----------------------------------------------------- | ------------- |
+| Log in                                  | `POST /token` with the user's credentials             | 100% of users |
+| Use the app                             | `GET /userinfo` with the access token                 | 100% of users |
+| Keep the session alive                  | `POST /token` with the refresh token                  | 50% of users  |
+| Log out                                 | `POST /logout` with the refresh token                 | 100% of users |
+| Validate a token (as a backend service) | `POST /token/introspect`                              | 30% of users  |
+| Wrong password                          | `POST /token` with invalid credentials, expecting 401 | 5% of users   |
 
-### Test types
+### Load profiles
 
-| Type          | Load profile                          | Question it answers                                                  |
-| ------------- | ------------------------------------- | -------------------------------------------------------------------- |
-| **Smoke**     | 1 user, 1 minute                      | Does the script work end to end?                                     |
-| **Load**      | Ramp up to the expected peak, hold it | Does the platform meet the SLAs at the expected peak?                |
-| **Stress**    | Keep increasing the users             | At what load does it break, and how?                                 |
-| **Spike**     | From a few users to many in seconds   | Does it survive "Monday at 8:00 a.m."?                               |
-| **Endurance** | Moderate load for a long time         | Do response times grow over time (memory leaks, sessions piling up)? |
+| Profile    | What it shows                                                                | Users              | Duration   | Status |
+| ---------- | ---------------------------------------------------------------------------- | ------------------ | ---------- | ------ |
+| **Smoke**  | The plan and the environment work                                            | 1                  | 1 minute   | Ready  |
+| **Load**   | Behavior at the expected peak of a normal day                                | 50                 | 10 minutes | Ready  |
+| **Stress** | The breaking point: users grow until goals are missed                        | 25 → 300, steadily | 16 minutes | Ready  |
+| **Spike**  | A sudden rush, like everyone logging in at 9 a.m., and the recovery after it | 10 → 200 → 10      | 10 minutes | Ready  |
+| **Soak**   | Stability over time: no slow-down and no growing errors                      | 30                 | 1 hour     | Ready  |
 
-### Service level objectives (SLAs)
+### Performance goals (SLAs)
 
-| Metric             | Target at the expected peak |
-| ------------------ | --------------------------- |
-| Browser login, p95 | under 800 ms                |
-| Token request, p95 | under 300 ms                |
-| Error rate         | under 1%                    |
+| Metric                                    | Goal                                                         |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| Login response time, 95th percentile      | under 500 ms at the load profile                             |
+| `userinfo` response time, 95th percentile | under 200 ms                                                 |
+| Error rate                                | under 1% (the expected 401s of wrong passwords do not count) |
+| Throughput                                | at least 50 logins per second at the load profile            |
 
-The targets are checked automatically after each run: if one is missed, the CI pipeline fails.
+The goals apply to the CI machine (a standard GitHub runner), so they compare runs with each other, not with a production cluster.
 
-> Results from GitHub Actions runners are comparable between runs of this project, but they are not production numbers: the runner is a small shared machine.
+Detailed scenarios, checks and goals are in [`docs/test-cases.md`](docs/test-cases.md). Results and findings will be documented in `docs/results.md`.
 
 ---
 
 ## 🛠️ Tech stack
 
-| Purpose           | Tool                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| Load testing      | Apache JMeter 5.6, run in non-GUI mode                                                            |
-| System under test | Keycloak, in Docker                                                                               |
-| Environment       | Docker Compose: Keycloak and a PostgreSQL database                                                |
-| Test data         | Users created through the Keycloak Admin REST API, read from CSV by JMeter                        |
-| Correlation       | Regular expression, CSS selector and JSON extractors (session codes, authorization codes, tokens) |
-| Reporting         | JMeter HTML dashboard, published on GitHub Pages                                                  |
-| SLA check         | A script that reads the run statistics and fails the pipeline when a target is missed             |
-| CI/CD             | GitHub Actions                                                                                    |
+| Purpose             | Tool                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| Performance testing | Apache JMeter (non-GUI mode for runs, GUI to edit the plan)                          |
+| System under test   | Keycloak, with PostgreSQL, in Docker Compose                                         |
+| Protocols           | OAuth 2.0 and OpenID Connect over HTTP                                               |
+| Test data           | Users from a CSV file, created through the Keycloak Admin API before each test       |
+| Reporting           | JMeter HTML dashboard, published on GitHub Pages                                     |
+| Quality gate        | A script that reads the dashboard statistics and fails the run when a goal is missed |
+| CI/CD               | GitHub Actions                                                                       |
+| Runtime             | Java 21                                                                              |
 
 ---
 
@@ -89,112 +99,126 @@ The targets are checked automatically after each run: if one is missed, the CI p
 
 ```text
 identity-performance-testing-framework
-├── jmeter/
-│   ├── plans/
-│   │   └── identity-platform.jmx     One test plan; the test type is chosen with properties
-│   ├── fragments/                    Reusable steps: browser login, client token, refresh, logout
-│   ├── data/                         users.csv (generated), clients.csv
-│   └── config/                       Properties per test type: smoke, load, stress, spike, endurance
-├── environment/
-│   ├── docker-compose.yml            Keycloak and PostgreSQL
-│   └── realm/                        The test realm: clients, roles and settings, imported at start
+├── test-plans/
+│   └── identity-load-test.jmx     One test plan: setup, user journeys, teardown
+├── profiles/                      Load profiles as JMeter properties
+│   ├── smoke.properties
+│   ├── load.properties
+│   ├── stress.properties
+│   ├── spike.properties
+│   └── soak.properties
+├── data/
+│   └── users.csv                  Test users (username, password)
+├── keycloak/
+│   └── realm-export.json          Test realm with its client, roles and settings, imported at startup
 ├── scripts/
-│   ├── create-users.sh               Creates the test users through the Admin REST API
-│   ├── run-test.sh                   Runs JMeter for a test type and builds the HTML dashboard
-│   └── check-slas.py                 Compares the results with the SLAs
-├── docs/                             Test strategy, workload model, results and findings
-└── .github/workflows/                Smoke test on every push, load test on demand
+│   ├── run.sh                     Runs a profile and builds the HTML dashboard
+│   └── check-slas.sh              Reads the results and fails when a goal is missed
+├── docs/                          Test strategy, test plan, test cases and results
+├── .github/                       CI: smoke test on every push, other profiles on demand, dashboard publishing
+├── report/                        Landing page of the published dashboard
+└── docker-compose.yml             Keycloak and PostgreSQL
 ```
 
 **How a run flows:**
 
 ```text
-   docker compose up        ──►  Keycloak and PostgreSQL, with the test realm imported
+   docker compose up        ──►  Keycloak + PostgreSQL, test realm imported
           │
-   create-users.sh          ──►  test users created through the Admin REST API → users.csv
+   setUp thread group       ──►  creates the test users from users.csv (Admin API)
           │
-   run-test.sh load         ──►  JMeter in non-GUI mode with the "load" properties
+   user journeys            ──►  log in → userinfo → refresh → logout, with think time
+          │                       for the users, ramp-up and duration of the profile
+   tearDown thread group    ──►  deletes the test users
           │
-   results.jtl              ──►  HTML dashboard: response times, throughput, errors
-          │
-   check-slas.py            ──►  pass or fail against the SLAs
+   HTML dashboard + SLA check  ──►  published report, and the run fails if a goal is missed
 ```
 
 ---
 
-## ✍️ Example
+## ✍️ Examples
 
-**Correlation in the browser login flow**
+**A load profile** (`profiles/load.properties`)
 
-The login page returns a form whose URL carries one-time values. JMeter extracts them and sends them back, as a browser would:
+```properties
+# 50 users, reached in 2 minutes, for 10 minutes in total
+users=50
+rampup=120
+duration=600
+think.time.ms=1000
+```
+
+**Correlation: the token from the login is reused by the next request**
 
 ```text
-GET  /realms/company/protocol/openid-connect/auth?client_id=portal&response_type=code...
-     └─ CSS selector extractor: form#kc-form-login → action URL (session_code, execution, tab_id)
+POST /realms/shop/protocol/openid-connect/token
+  grant_type=password, client_id=shop-web, username=${username}, password=${password}
 
-POST <action URL>   username=${username}&password=${password}
-     └─ Regular expression extractor: Location header → code=([^&]+)
+  JSON Extractor  access_token  ->  ${accessToken}
+  JSON Extractor  refresh_token ->  ${refreshToken}
+  Assertion       status 200 and "token_type": "Bearer"
 
-POST /realms/company/protocol/openid-connect/token   grant_type=authorization_code&code=${code}
-     └─ JSON extractor: $.access_token, $.refresh_token
-     └─ Duration assertion: 800 ms
+GET /realms/shop/protocol/openid-connect/userinfo
+  Authorization: Bearer ${accessToken}
 ```
 
 ---
 
 ## ▶️ Run the tests
 
-**Requirements:** Docker, Java 17+ and Apache JMeter 5.6 (`brew install jmeter` on macOS).
+**Requirements:** Docker, Java 21, Apache JMeter and `jq` (`brew install jmeter jq`).
 
 ```bash
-# Start Keycloak and PostgreSQL
-docker compose -f environment/docker-compose.yml up -d
+# Start Keycloak and PostgreSQL (Keycloak on http://localhost:8080)
+docker compose up -d
 
-# Create the test users
-./scripts/create-users.sh 200
+# Run a profile in non-GUI mode and build the HTML dashboard
+./scripts/run.sh smoke
+./scripts/run.sh load
 
-# Run a test type: smoke, load, stress, spike or endurance
-./scripts/run-test.sh smoke
+# Check the performance goals of a run
+./scripts/check-slas.sh load
 
-# Open the HTML dashboard
-open results/smoke/dashboard/index.html
+# Open the dashboard
+open results/load/report/index.html
 
-# Stop the environment
-docker compose -f environment/docker-compose.yml down
+# Edit the test plan in the JMeter GUI (only to edit, never to run load)
+jmeter -t test-plans/identity-load-test.jmx
+
+# Stop everything
+docker compose down
 ```
-
-To build or debug the test plan, open it in the JMeter GUI: `jmeter -t jmeter/plans/identity-platform.jmx`. Load tests always run in non-GUI mode.
 
 ---
 
 ## ⚙️ CI/CD
 
-GitHub Actions will:
+GitHub Actions:
 
-- **On every push:** start Keycloak in Docker, run the **smoke** test and check the SLAs.
-- **On demand** (_Run workflow_): run the **load**, **stress** or **spike** test, chosen from a list.
-- **Publish** the JMeter HTML dashboard of the latest run on GitHub Pages.
+- **On every push and pull request:** starts Keycloak and PostgreSQL in Docker, waits until the realm answers, and runs the **smoke** profile, so a broken plan is caught right away.
+- **On demand (Run workflow):** runs any profile, chosen from a list.
+- **After every run:** checks the performance goals (shown in the run summary), publishes the HTML dashboard on GitHub Pages, and keeps the raw results as an artifact.
 
 ---
 
 ## 🗺️ Roadmap
 
-- [ ] Environment: Keycloak and PostgreSQL in Docker Compose, with the test realm imported
-- [ ] Test data: users created through the Admin REST API
-- [ ] Test plan: browser login with correlation, client credentials, refresh, userinfo, logout
-- [ ] Test types: smoke, load, stress, spike and endurance, selected with properties
-- [ ] SLA check that fails the run when a target is missed
-- [ ] CI with GitHub Actions: smoke on every push, other types on demand
-- [ ] HTML dashboard published on GitHub Pages
-- [ ] Test strategy, workload model, results and findings
+- [x] Environment: Keycloak and PostgreSQL in Docker Compose, test realm imported at startup
+- [x] Test plan: setup and teardown of test users, login journey with correlation and assertions
+- [x] Load profiles: smoke, load, stress, spike and soak
+- [x] SLA check and HTML dashboard
+- [x] CI with GitHub Actions and the dashboard published on GitHub Pages
+- [ ] Results and findings: breaking point, behavior under a spike, stability over time
+- [x] Test cases
+- [ ] Test strategy and test plan
 
 ---
 
 ## ⚠️ Known limitations
 
-- The numbers depend on the machine that runs the test. GitHub Actions runners are small and shared, so they show trends between runs, not the capacity of a production deployment.
-- Keycloak runs with one node and default settings. Tuning it (cache, database pool, more nodes) is out of scope; the goal is to measure and report, not to optimize the platform.
-- Load is only ever sent to the local or CI environment that this project starts. The tests must not be pointed at a server you do not own.
+- Results depend on the machine that runs them. A GitHub runner has 2 to 4 CPUs, so the numbers compare runs with each other and show trends, not the capacity of a production cluster.
+- JMeter and Keycloak run on the same machine in CI, so they share CPU and memory. Local runs on a separate machine give cleaner numbers.
+- Load is only ever generated against the private Docker environment. Never point these tests at a server you do not own.
 
 ---
 

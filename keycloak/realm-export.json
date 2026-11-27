@@ -1,0 +1,37 @@
+{
+  "realm": "shop",
+  "displayName": "Shop (performance tests)",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "bruteForceProtected": false,
+  "clients": [
+    {
+      "clientId": "shop-web",
+      "name": "Shop web app",
+      "description": "The app users log in to. Uses the password grant so JMeter can log in without a browser.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "shop-web-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "shop-api",
+      "name": "Shop backend API",
+      "description": "A backend service that validates tokens through introspection.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "shop-api-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ]
+}

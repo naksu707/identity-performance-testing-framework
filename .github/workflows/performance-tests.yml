@@ -1,0 +1,134 @@
+name: Performance tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Load profile to run
+        type: choice
+        options: [smoke, load, stress, spike, soak]
+        default: smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JMETER_VERSION: 5.6.3
+  # Pushes and pull requests run the smoke profile; Run workflow lets you pick any profile
+  PROFILE: ${{ inputs.profile || 'smoke' }}
+
+jobs:
+  jmeter:
+    name: JMeter · ${{ inputs.profile || 'smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start Keycloak and PostgreSQL
+        run: docker compose up -d
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Restore Apache JMeter from the cache
+        id: jmeter-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/jmeter
+          key: jmeter-${{ env.JMETER_VERSION }}
+
+      - name: Download Apache JMeter
+        if: steps.jmeter-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/jmeter
+          curl --silent --show-error --fail --location \
+            "https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-${JMETER_VERSION}.tgz" \
+            | tar -xz -C ~/jmeter --strip-components=1
+
+      - name: Wait for Keycloak
+        run: |
+          deadline=$((SECONDS + 300))
+          until curl --silent --fail --output /dev/null \
+            http://localhost:8080/realms/shop/.well-known/openid-configuration; do
+            if (( SECONDS >= deadline )); then
+              echo "::error::Keycloak did not start in 5 minutes"
+              docker compose logs keycloak --tail 100
+              exit 1
+            fi
+            echo "Waiting for Keycloak ($SECONDS seconds so far)"
+            sleep 5
+          done
+          echo "Keycloak is ready after $SECONDS seconds"
+
+      - name: Run the ${{ env.PROFILE }} profile
+        run: JMETER="$HOME/jmeter/bin/jmeter" ./scripts/run.sh "$PROFILE"
+
+      - name: Check the performance goals
+        run: ./scripts/check-slas.sh "$PROFILE"
+
+      - name: Upload the results and the dashboard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-results
+          path: results
+          if-no-files-found: ignore
+
+      - name: Show the Keycloak logs
+        if: failure()
+        run: docker compose logs keycloak --tail 200
+
+  report:
+    name: Publish the dashboard
+    needs: jmeter
+    # Runs even when a goal was missed, but only for main (not for pull requests)
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the results
+        uses: actions/download-artifact@v4
+        with:
+          name: jmeter-results
+          path: downloads
+
+      - name: Build the dashboard site
+        run: bash .github/scripts/build-report-site.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # GitHub sometimes takes a few seconds to list the artifact it just received.
+      # One retry after a short wait avoids marking a passing run as failed.
+      - name: Deploy to GitHub Pages
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before retrying the deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
