@@ -26,10 +26,12 @@
 | **Load**   | 50            | 99 ms     | 0%     | ✅ Every goal met, 11.5 logins per second      |
 | **Stress** | 25 → 300      | 806 ms    | 0%     | ⚠️ Breaking point at about 220 users           |
 | **Spike**  | 10 → 200 → 10 | 183 ms    | 0%     | ✅ Absorbed the rush, back to normal in 1 min  |
+| **Soak**   | 30, 1 hour    | 41 ms     | 0%     | ✅ Stable: same speed at minute 60 as at minute 5 |
 
 - **139 078 requests in the stress run, 0 errors:** past its limit, Keycloak makes users wait instead of rejecting them.
 - **The bottleneck is password checking:** only login slows down; token requests (`userinfo`, refresh, validation, logout) stay under 40 ms at the 95th percentile.
-- The full analysis, minute by minute, is in [`docs/results.md`](docs/results.md). The soak run (1 hour) is still pending.
+- **One hour of steady traffic, 105 990 requests:** response times stay flat, with no sign of memory leaks or slow-down.
+- The full analysis, minute by minute, is in [`docs/results.md`](docs/results.md).
 
 ---
 
@@ -223,8 +225,7 @@ GitHub Actions:
 - [x] Load profiles: smoke, load, stress, spike and soak
 - [x] SLA check and HTML dashboard
 - [x] CI with GitHub Actions and the dashboard published on GitHub Pages
-- [x] Results and findings: load, breaking point and behavior under a spike
-- [ ] Soak run: stability over one hour
+- [x] Results and findings: load, breaking point, behavior under a spike and stability over one hour
 - [x] Test cases
 - [x] Test strategy and test plan
 

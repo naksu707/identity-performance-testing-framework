@@ -23,7 +23,7 @@
 | ----- | ------------------------------------------------------------------------------------ | -------------- |
 | 1     | Environment in Docker, test plan, profiles, SLA check, CI and published dashboard    | ✅ Done        |
 | 2     | Load, stress and spike runs; results and findings; test strategy and test plan       | ✅ Done        |
-| 3     | Soak run (1 hour) and its findings                                                   | ⏳ Planned     |
+| 3     | Soak run (1 hour) and its findings                                                   | ✅ Done        |
 
 ## 3. How to run
 
