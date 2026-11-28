@@ -1,17 +1,21 @@
 <div align="center">
 
-# 🔐 Identity Performance Testing Framework
+# Identity Performance Testing Framework
 
 **Performance testing of a single sign-on (SSO) server, with Apache JMeter, Keycloak and Docker**
 
-![Apache JMeter](https://img.shields.io/badge/Apache_JMeter-D22128?style=flat-square&logo=apachejmeter&logoColor=white)
-![Keycloak](https://img.shields.io/badge/Keycloak-4D4D4D?style=flat-square&logo=keycloak&logoColor=white)
-![OpenID Connect](https://img.shields.io/badge/OpenID_Connect-F78C40?style=flat-square&logo=openid&logoColor=white)
-![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+<p align="center">
+<img src="https://img.shields.io/badge/Apache_JMeter-F9B7D6?style=flat-square&logo=apachejmeter&logoColor=5B4688" alt="Apache JMeter" />
+<img src="https://img.shields.io/badge/Keycloak-D4B8F5?style=flat-square&logo=keycloak&logoColor=5B4688" alt="Keycloak" />
+<img src="https://img.shields.io/badge/OpenID_Connect-ADBEF7?style=flat-square&logo=openid&logoColor=5B4688" alt="OpenID Connect" />
+<img src="https://img.shields.io/badge/Java-21-A8DDF0?style=flat-square&labelColor=B8A4E3&logo=openjdk&logoColor=5B4688" alt="Java 21" />
+<img src="https://img.shields.io/badge/Docker-FBE3A9?style=flat-square&logo=docker&logoColor=5B4688" alt="Docker" />
+<img src="https://img.shields.io/badge/GitHub_Actions-F9C6B6?style=flat-square&logo=githubactions&logoColor=5B4688" alt="GitHub Actions" />
+</p>
 
-[![Performance tests](https://github.com/naksu707/identity-performance-testing-framework/actions/workflows/performance-tests.yml/badge.svg)](https://github.com/naksu707/identity-performance-testing-framework/actions/workflows/performance-tests.yml)
+<p align="center">
+<a href="https://github.com/naksu707/identity-performance-testing-framework/actions/workflows/performance-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/naksu707/identity-performance-testing-framework/performance-tests.yml?style=flat-square&label=Performance%20tests&labelColor=B8A4E3&logo=githubactions&logoColor=5B4688" alt="Performance tests" /></a>
+</p>
 
 **[📊 Latest HTML dashboard](https://naksu707.github.io/identity-performance-testing-framework/)** · **[📄 Results and findings](docs/results.md)**
 
